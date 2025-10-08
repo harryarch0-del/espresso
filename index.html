@@ -1,0 +1,232 @@
+<!--
+Single-file mobile site for GitHub Pages.
+Save this as `index.html` in your repo's root and enable GitHub Pages (branch: main / root).
+Replace `video.mp4` with your video file in the same folder (or change src to a hosted URL).
+
+Behavior:
+- Initial "page" asks: "are u okay" (cute style) with two buttons: Yes / No
+- Clicking either button navigates to the video view (hash route #video) and plays a short mobile-friendly video.
+- Designed specifically for smartphones: responsive layout, large tap targets, safe font sizes.
+- Video includes playsinline & muted attributes to improve autoplay on mobile; we attempt autoplay but also show a big play button overlay.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>are u okay?</title>
+  <style>
+    :root{
+      --bg:#FFF7FB;
+      --card:#ffffff;
+      --accent:#ff6fa3;
+      --accent-2:#ffd1ec;
+      --text:#2b2b2b;
+      --soft:#f6f6f8;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial;
+      background: linear-gradient(180deg,var(--bg),#fff);color:var(--text);
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+      display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;
+    }
+
+    /* Container acts as 'page' area sized for phones */
+    .frame{width:100%;max-width:420px;height:calc(100vh - 40px);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+
+    .card{width:100%;background:var(--card);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,0.06);display:flex;flex-direction:column;align-items:center;gap:18px}
+
+    .cute-text{font-size:28px;line-height:1.05;font-weight:700;letter-spacing:0.2px}
+    .cute-sub{font-size:13px;color:#666;margin-top:-6px}
+
+    .emoji{font-size:46px;margin-bottom:4px}
+
+    .button-row{display:flex;gap:12px;width:100%}
+    .btn{flex:1;padding:14px 10px;border-radius:14px;font-weight:700;font-size:17px;border:0;outline:none;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+    .btn:active{transform:translateY(1px)}
+
+    .yes{background:linear-gradient(180deg,var(--accent),#ff8ab6);color:white}
+    .no{background:linear-gradient(180deg,#fff,#fff);border:2px solid var(--accent);color:var(--accent);}
+
+    /* Video page */
+    .video-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+    .video-card{width:100%;height:100%;border-radius:16px;overflow:hidden;background:black;display:flex;align-items:center;justify-content:center}
+    video{width:100%;height:100%;object-fit:cover}
+
+    .overlay{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+    .back{background:rgba(255,255,255,0.9);padding:8px 12px;border-radius:12px;font-weight:700}
+
+    .video-msg{position:absolute;left:18px;bottom:18px;right:18px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 100%);color:white;padding:12px;border-radius:12px;z-index:5}
+
+    /* Big play overlay */
+    .big-play{position:absolute;z-index:6;width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,0.95),rgba(255,255,255,0.85));box-shadow:0 8px 30px rgba(0,0,0,0.25);cursor:pointer}
+    .big-play svg{width:36px;height:36px}
+
+    /* small friendly footer */
+    .footer{font-size:12px;color:#888;padding-top:8px;text-align:center}
+
+    @media(min-width:480px){.frame{height:640px}}
+  </style>
+</head>
+<body>
+  <div class="frame" id="app">
+    <!-- START PAGE -->
+    <main id="startPage" class="card" aria-hidden="false">
+      <div class="emoji">🥺✨</div>
+      <div class="cute-text">are u okay?</div>
+      <div class="cute-sub">(i'm asking bc u look like a whole mood)</div>
+
+      <div class="button-row" style="margin-top:6px">
+        <button class="btn yes" id="yesBtn">y e s</button>
+        <button class="btn no" id="noBtn">n o</button>
+      </div>
+
+      <div class="footer">smile for me? just once more — it suits you too well 🌸</div>
+    </main>
+
+    <!-- VIDEO PAGE (hash: #video) -->
+    <section id="videoPage" class="video-wrap" style="display:none">
+      <div class="video-card">
+        <!-- Replace `video.mp4` with your actual video filename (same folder) or hosted URL -->
+        <video id="theVideo" playsinline webkit-playsinline muted preload="auto" loop>
+          <source src="sabrina.mp4" type="video/mp4">
+          Your browser does not support HTML5 video.
+        </video>
+
+        <div class="big-play" id="bigPlay" title="Play">
+          <!-- play triangle -->
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 5v14l11-7z" fill="#FF3B85"/>
+          </svg>
+        </div>
+
+        <div class="overlay">
+          <div class="back" id="backBtn">← back</div>
+          <div style="background:rgba(255,255,255,0.95);padding:8px 12px;border-radius:12px;font-weight:700">cute mode</div>
+        </div>
+
+        <div class="video-msg">
+          <div style="font-weight:800;font-size:16px">you good?</div>
+          <div style="font-size:13px;opacity:0.9">press play if u need a tiny pick-me-up</div>
+        </div>
+      </div>
+
+      <div class="footer">Tip: if autoplay doesn't work, tap the circle to play.</div>
+    </section>
+
+  </div>
+
+  <script>
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+  const startPage = document.getElementById('startPage');
+  const videoPage = document.getElementById('videoPage');
+  const bigPlay = document.getElementById('bigPlay');
+  const theVideo = document.getElementById('theVideo');
+  const backBtn = document.getElementById('backBtn');
+
+  // Small toast helper
+  function showToast(msg, timeout = 2200){
+    let t = document.createElement('div');
+    t.textContent = msg;
+    Object.assign(t.style, {
+      position:'fixed', left:'50%', bottom:'90px', transform:'translateX(-50%)',
+      background:'rgba(0,0,0,0.75)', color:'white', padding:'10px 14px', borderRadius:'12px',
+      zIndex:9999, fontSize:'14px'
+    });
+    document.body.appendChild(t);
+    setTimeout(()=> t.remove(), timeout);
+  }
+
+  // Try to create/resume AudioContext on user gesture to "unlock" sound on mobile
+  async function unlockAudio(){
+    // legacy & modern combos
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(!AudioCtx) return true; // nothing to do on very old browsers
+      if(!window.__unlockedAudioCtx){
+        window.__unlockedAudioCtx = new AudioCtx();
+      }
+      // resume if suspended
+      if(window.__unlockedAudioCtx.state === 'suspended') {
+        await window.__unlockedAudioCtx.resume();
+      }
+      return true;
+    } catch(e) {
+      console.warn('Audio unlock failed', e);
+      return false;
+    }
+  }
+
+  // navigate to video 'page' (hash-based)
+  function goToVideo(){
+    location.hash = 'video';
+    render();
+    // attempt muted autoplay (this should play but be silent until user interacts)
+    theVideo.muted = true;
+    theVideo.play().catch(()=>{ /* ignore autoplay fail */ });
+  }
+
+  yesBtn.addEventListener('click', ()=>{ goToVideo(); });
+  noBtn.addEventListener('click', ()=>{ goToVideo(); });
+
+  // New bigPlay handler — unmute reliably on user tap
+  bigPlay.addEventListener('click', async () => {
+    // This handler is a direct user gesture — good to unlock audio
+    const unlocked = await unlockAudio();
+
+    // Many browsers require muted -> false set BEFORE play() or right on the user gesture
+    try {
+      // Make a tiny seek to nudge some browsers (0.01s)
+      try { theVideo.currentTime = Math.max(0, theVideo.currentTime - 0.0001); } catch(e){}
+      theVideo.muted = false;
+
+      // Some browsers refuse to unmute unless you call play() from the same handler
+      await theVideo.play();
+
+      // Hide play button (add class if you used the CSS animation)
+      bigPlay.style.display = 'none';
+    } catch (err) {
+      console.warn('Play attempt failed: ', err);
+      // In some edge cases a second tap is required — inform the user
+      showToast('Tap again to enable sound 🎧');
+    }
+  });
+
+  // Back button
+  backBtn.addEventListener('click', ()=>{
+    location.hash = '';
+    render();
+    try { theVideo.pause(); } catch(e){}
+  });
+
+  // Show/hide pages based on hash
+  function render(){
+    if(location.hash === '#video'){
+      startPage.style.display = 'none';
+      videoPage.style.display = 'flex';
+      bigPlay.style.display = theVideo.paused ? 'flex' : 'none';
+    } else {
+      startPage.style.display = 'flex';
+      videoPage.style.display = 'none';
+    }
+  }
+
+  // On load
+  window.addEventListener('hashchange', render);
+  window.addEventListener('load', ()=>{
+    render();
+    if(location.hash === '#video'){
+      theVideo.play().catch(()=>{});
+    }
+  });
+
+  // Toggle big play visibility on play/pause
+  theVideo.addEventListener('play', ()=>{ bigPlay.style.display='none' });
+  theVideo.addEventListener('pause', ()=>{ bigPlay.style.display='flex' });
+</script>
+
+</body>
+</html>
